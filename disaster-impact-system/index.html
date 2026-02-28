@@ -1,0 +1,951 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Disaster Impact Simulation</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --ink: #1b2430;
+            --muted: #5b6673;
+            --card: #ffffff;
+            --line: #d9e1ee;
+            --accent: #1e5aa8;
+            --accent-strong: #0d3b7a;
+            --accent-soft: #e6efff;
+            --warn: #d85d28;
+            --safe: #1f8a53;
+            --risk: #b14b15;
+            --shadow: 0 16px 40px rgba(23, 35, 54, 0.12);
+        }
+        * {
+            box-sizing: border-box;
+        }
+        body {
+            margin: 0;
+            font-family: "Space Grotesk", sans-serif;
+            color: var(--ink);
+            background: radial-gradient(circle at 15% 15%, #ffffff 0%, #f6f1e6 40%, #e7edf8 100%);
+            min-height: 100vh;
+            padding: 32px 16px 60px;
+            position: relative;
+        }
+        body::before,
+        body::after {
+            content: "";
+            position: fixed;
+            border-radius: 999px;
+            opacity: 0.4;
+            filter: blur(0);
+            z-index: -1;
+        }
+        body::before {
+            width: 320px;
+            height: 320px;
+            background: radial-gradient(circle, #ffd8c2 0%, rgba(255, 216, 194, 0) 70%);
+            top: -120px;
+            right: -80px;
+        }
+        body::after {
+            width: 260px;
+            height: 260px;
+            background: radial-gradient(circle, #b7d6ff 0%, rgba(183, 214, 255, 0) 70%);
+            bottom: -120px;
+            left: -60px;
+        }
+        .container {
+            max-width: 980px;
+            margin: 0 auto;
+            display: grid;
+            gap: 24px;
+        }
+        .header {
+            text-align: center;
+            padding: 10px 12px 0;
+        }
+        .header h1 {
+            margin: 0 0 8px;
+            font-size: clamp(28px, 3vw, 38px);
+            letter-spacing: -0.02em;
+        }
+        .header p {
+            margin: 0;
+            color: var(--muted);
+            font-size: 16px;
+        }
+        .card {
+            background: var(--card);
+            border: 1px solid var(--line);
+            border-radius: 16px;
+            padding: 20px;
+            box-shadow: var(--shadow);
+        }
+        .form-grid {
+            display: grid;
+            gap: 16px;
+        }
+        @media (min-width: 760px) {
+            .form-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+        .field {
+            display: grid;
+            gap: 8px;
+        }
+        .field.full {
+            grid-column: 1 / -1;
+        }
+        label {
+            font-weight: 600;
+        }
+        select, input {
+            width: 100%;
+            padding: 12px 12px;
+            border-radius: 10px;
+            border: 1px solid #c8d3e4;
+            background: #f9fbff;
+            color: var(--ink);
+            font-size: 15px;
+        }
+        select:focus, input:focus {
+            outline: 2px solid rgba(30, 90, 168, 0.3);
+            border-color: var(--accent);
+        }
+        .primary-btn {
+            margin-top: 8px;
+            width: 100%;
+            padding: 14px 16px;
+            font-size: 16px;
+            font-weight: 600;
+            border: none;
+            border-radius: 12px;
+            background: linear-gradient(135deg, var(--accent) 0%, var(--accent-strong) 100%);
+            color: #ffffff;
+            cursor: pointer;
+            transition: transform 160ms ease, box-shadow 160ms ease;
+            box-shadow: 0 12px 24px rgba(23, 64, 130, 0.25);
+        }
+        .primary-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 16px 30px rgba(23, 64, 130, 0.3);
+        }
+        .primary-btn:active {
+            transform: translateY(0);
+        }
+        .primary-btn:disabled {
+            opacity: 0.7;
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+        #output {
+            min-height: 120px;
+        }
+        .output-shell {
+            display: grid;
+            gap: 20px;
+        }
+        .output-empty {
+            color: var(--muted);
+            background: var(--card);
+            border: 1px solid var(--line);
+            border-radius: 16px;
+            padding: 20px;
+            box-shadow: var(--shadow);
+        }
+        .section-title {
+            margin: 0 0 12px;
+            font-size: 18px;
+        }
+        .badges {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin: 8px 0 12px;
+        }
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 12px;
+            border-radius: 999px;
+            font-weight: 600;
+            background: #f1f5ff;
+            color: var(--accent-strong);
+        }
+        .badge.low {
+            background: #e6f5ed;
+            color: var(--safe);
+        }
+        .badge.medium {
+            background: #fff2df;
+            color: #a66202;
+        }
+        .badge.high {
+            background: #ffe4db;
+            color: #b43100;
+        }
+        .gauge {
+            height: 10px;
+            border-radius: 999px;
+            background: #edf0f7;
+            overflow: hidden;
+        }
+        .gauge-fill {
+            height: 100%;
+            border-radius: 999px;
+            background: linear-gradient(90deg, #3aa76d 0%, #e0a125 55%, #d0542d 100%);
+        }
+        .summary-grid {
+            display: grid;
+            gap: 16px;
+        }
+        @media (min-width: 860px) {
+            .summary-grid {
+                grid-template-columns: 1.4fr 1fr;
+            }
+        }
+        .stat-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 12px;
+            margin-top: 14px;
+        }
+        .stat {
+            background: #f5f8ff;
+            padding: 12px;
+            border-radius: 12px;
+            border: 1px solid #e2e9f7;
+        }
+        .stat span {
+            display: block;
+            color: var(--muted);
+            font-size: 12px;
+        }
+        .stat strong {
+            font-size: 18px;
+        }
+        .bar-chart {
+            display: grid;
+            gap: 10px;
+        }
+        .bar-row {
+            display: grid;
+            gap: 8px;
+        }
+        .bar-track {
+            height: 10px;
+            border-radius: 999px;
+            background: #edf0f7;
+            overflow: hidden;
+        }
+        .bar-fill {
+            height: 100%;
+            border-radius: 999px;
+        }
+        .bar-meta {
+            display: flex;
+            justify-content: space-between;
+            font-size: 13px;
+            color: var(--muted);
+        }
+        .pie-wrap {
+            display: grid;
+            gap: 12px;
+            align-items: center;
+        }
+        @media (min-width: 680px) {
+            .pie-wrap {
+                grid-template-columns: 140px 1fr;
+            }
+        }
+        .pie {
+            width: 140px;
+            height: 140px;
+            border-radius: 50%;
+            background: #f1f1f1;
+            border: 6px solid #ffffff;
+            box-shadow: 0 10px 20px rgba(19, 30, 45, 0.12);
+        }
+        .legend {
+            display: grid;
+            gap: 8px;
+            font-size: 14px;
+        }
+        .legend span {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .legend i {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            display: inline-block;
+        }
+        .list {
+            margin: 0;
+            padding: 0;
+            list-style: none;
+            display: grid;
+            gap: 10px;
+        }
+        .list li {
+            display: flex;
+            gap: 10px;
+            align-items: flex-start;
+        }
+        .icon {
+            width: 20px;
+            height: 20px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 6px;
+            background: var(--accent-soft);
+            color: var(--accent-strong);
+            flex: 0 0 auto;
+        }
+        .pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 10px;
+            border-radius: 999px;
+            font-size: 12px;
+            background: #fff4ea;
+            color: var(--risk);
+            font-weight: 600;
+        }
+        .weather-grid {
+            display: grid;
+            gap: 10px;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+        }
+        .weather-tile {
+            background: #f9fbff;
+            border: 1px solid #e2e9f7;
+            border-radius: 12px;
+            padding: 12px;
+        }
+        .weather-tile strong {
+            font-size: 16px;
+        }
+        .meta {
+            color: var(--muted);
+            font-size: 13px;
+        }
+        details {
+            border: 1px dashed #cad6ea;
+            border-radius: 12px;
+            padding: 10px 12px;
+            background: #f8faff;
+        }
+        details summary {
+            cursor: pointer;
+            font-weight: 600;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+            font-size: 14px;
+        }
+        th, td {
+            border: 1px solid #e1e7f2;
+            padding: 8px;
+            text-align: left;
+        }
+        th {
+            background: #eef3ff;
+        }
+        .share-section {
+            margin-top: 16px;
+            display: grid;
+            gap: 10px;
+        }
+        .share-section textarea {
+            width: 100%;
+            height: 90px;
+            padding: 10px;
+            border-radius: 10px;
+            border: 1px solid #c7d4ea;
+            resize: vertical;
+            font-family: inherit;
+        }
+        .ghost-btn {
+            padding: 8px 12px;
+            border-radius: 10px;
+            background: #ebf1ff;
+            border: 1px solid #c9d8f1;
+            color: var(--accent-strong);
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 160ms ease;
+            width: fit-content;
+        }
+        .ghost-btn:hover {
+            transform: translateY(-1px);
+        }
+        .fade-in {
+            animation: fadeIn 280ms ease;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <header class="header">
+        <h1>Disaster Impact Simulation</h1>
+        <p>Estimate severity, expected losses, and immediate safety actions in a single view.</p>
+    </header>
+    <section class="card">
+        <form id="simulationForm">
+            <div class="form-grid">
+                <div class="field">
+                    <label for="disasterType">Disaster Type</label>
+                    <select id="disasterType" required>
+                        <option value="Flood">Flood</option>
+                        <option value="Storm">Cyclone / Storm</option>
+                        <option value="Earthquake">Earthquake</option>
+                        <option value="Heatwave">Heat Wave</option>
+                        <option value="ColdWave">Cold Wave</option>
+                        <option value="Landslide">Landslide</option>
+                        <option value="Drought">Drought</option>
+                        <option value="Wildfire">Wildfire</option>
+                    </select>
+                </div>
+
+                <div class="field">
+                    <label for="region">Region</label>
+                    <select id="region" required>
+                        <option value="Kerala">Kerala (Kochi)</option>
+                        <option value="Maharashtra">Maharashtra (Mumbai)</option>
+                        <option value="Delhi">Delhi (NCR)</option>
+                        <option value="Assam">Assam (Guwahati)</option>
+                        <option value="TamilNadu">Tamil Nadu (Chennai)</option>
+                        <option value="Gujarat">Gujarat (Ahmedabad)</option>
+                        <option value="Uttarakhand">Uttarakhand (Dehradun)</option>
+                        <option value="Rajasthan">Rajasthan (Jaipur)</option>
+                        <option value="AndamanNicobar">Andaman & Nicobar Islands</option>
+                        <option value="AndhraPradesh">Andhra Pradesh</option>
+                        <option value="ArunachalPradesh">Arunachal Pradesh</option>
+                        <option value="Bihar">Bihar</option>
+                        <option value="Chhattisgarh">Chhattisgarh</option>
+                        <option value="HimachalPradesh">Himachal Pradesh</option>
+                        <option value="JammuKashmir">Jammu & Kashmir</option>
+                        <option value="Jharkhand">Jharkhand</option>
+                        <option value="Karnataka">Karnataka</option>
+                        <option value="MadhyaPradesh">Madhya Pradesh</option>
+                        <option value="Meghalaya">Meghalaya</option>
+                        <option value="Mizoram">Mizoram</option>
+                        <option value="Nagaland">Nagaland</option>
+                        <option value="Odisha">Odisha</option>
+                        <option value="Puducherry">Puducherry</option>
+                        <option value="Punjab">Punjab</option>
+                        <option value="Sikkim">Sikkim</option>
+                        <option value="Telangana">Telangana</option>
+                        <option value="Tripura">Tripura</option>
+                        <option value="UttarPradesh">Uttar Pradesh</option>
+                        <option value="WestBengal">West Bengal</option>
+                    </select>
+                </div>
+
+                <div class="field">
+                    <label for="season">Season</label>
+                    <select id="season" required>
+                        <option value="Monsoon">Monsoon (Jun-Sep)</option>
+                        <option value="Summer">Summer (Mar-May)</option>
+                        <option value="Winter">Winter (Dec-Feb)</option>
+                    </select>
+                </div>
+
+                <div class="field">
+                    <label for="exposure">Where are you?</label>
+                    <select id="exposure" required>
+                        <option value="Direct">I am in the middle of it</option>
+                        <option value="Nearby">It is happening nearby</option>
+                        <option value="Observer">I am checking for another person/area</option>
+                    </select>
+                </div>
+
+                <div class="field full">
+                    <button id="simulateBtn" class="primary-btn" type="submit">Run Simulation</button>
+                </div>
+            </div>
+        </form>
+    </section>
+
+    <section id="output" class="output-shell output-empty">Run a simulation to view results.</section>
+</div>
+
+<script>
+const disasterProfiles = {
+    Flood: { code: 4, base: { deaths: 120, injured: 600, affected: 42000, damage: 185000 } },
+    Storm: { code: 3, base: { deaths: 90, injured: 320, affected: 25500, damage: 210000 } },
+    Earthquake: { code: 1, base: { deaths: 240, injured: 710, affected: 18800, damage: 395000 } },
+    Heatwave: { code: 6, base: { deaths: 60, injured: 1500, affected: 52000, damage: 68500 } },
+    ColdWave: { code: 6, base: { deaths: 75, injured: 980, affected: 31000, damage: 52500 } },
+    Landslide: { code: 5, base: { deaths: 55, injured: 140, affected: 6100, damage: 46000 } },
+    Drought: { code: 0, base: { deaths: 35, injured: 80, affected: 78000, damage: 89000 } },
+    Wildfire: { code: 7, base: { deaths: 22, injured: 95, affected: 5200, damage: 122000 } }
+};
+
+const regionProfiles = {
+    Kerala: { lat: 9.9816, lon: 76.2999, densityFactor: 1.2 },
+    Maharashtra: { lat: 19.0760, lon: 72.8777, densityFactor: 1.35 },
+    Delhi: { lat: 28.6139, lon: 77.2090, densityFactor: 1.8 },
+    Assam: { lat: 26.1445, lon: 91.7362, densityFactor: 1.15 },
+    TamilNadu: { lat: 13.0827, lon: 80.2707, densityFactor: 1.25 },
+    Gujarat: { lat: 23.0225, lon: 72.5714, densityFactor: 1.05 },
+    Uttarakhand: { lat: 30.3165, lon: 78.0322, densityFactor: 0.75 },
+    Rajasthan: { lat: 26.9124, lon: 75.7873, densityFactor: 0.9 },
+    AndamanNicobar: { lat: 11.7401, lon: 92.6586, densityFactor: 0.7 },
+    AndhraPradesh: { lat: 15.9129, lon: 79.7400, densityFactor: 1.0 },
+    ArunachalPradesh: { lat: 28.2180, lon: 94.7278, densityFactor: 0.6 },
+    Bihar: { lat: 25.0961, lon: 85.3131, densityFactor: 1.2 },
+    Chhattisgarh: { lat: 21.2787, lon: 81.8661, densityFactor: 0.9 },
+    HimachalPradesh: { lat: 31.1048, lon: 77.1734, densityFactor: 0.7 },
+    JammuKashmir: { lat: 33.7782, lon: 76.5762, densityFactor: 0.6 },
+    Jharkhand: { lat: 23.6102, lon: 85.2799, densityFactor: 0.95 },
+    Karnataka: { lat: 15.3173, lon: 75.7139, densityFactor: 1.0 },
+    MadhyaPradesh: { lat: 22.9734, lon: 78.6569, densityFactor: 0.95 },
+    Meghalaya: { lat: 25.4670, lon: 91.3662, densityFactor: 0.7 },
+    Mizoram: { lat: 23.1645, lon: 92.9376, densityFactor: 0.6 },
+    Nagaland: { lat: 26.1584, lon: 94.5624, densityFactor: 0.6 },
+    Odisha: { lat: 20.9517, lon: 85.0985, densityFactor: 1.0 },
+    Puducherry: { lat: 11.9416, lon: 79.8083, densityFactor: 1.1 },
+    Punjab: { lat: 31.1471, lon: 75.3412, densityFactor: 1.1 },
+    Sikkim: { lat: 27.5330, lon: 88.5122, densityFactor: 0.6 },
+    Telangana: { lat: 18.1124, lon: 79.0193, densityFactor: 1.0 },
+    Tripura: { lat: 23.9408, lon: 91.9882, densityFactor: 0.7 },
+    UttarPradesh: { lat: 26.8467, lon: 80.9462, densityFactor: 1.2 },
+    WestBengal: { lat: 22.9868, lon: 87.8550, densityFactor: 1.2 }
+};
+
+const seasonMonths = {
+    Monsoon: 8,
+    Summer: 5,
+    Winter: 1
+};
+
+const exposureAdjustments = {
+    Direct: { extraDeaths: 45, extraInjured: 150, affectedFactor: 1.4, damageFactor: 1.3 },
+    Nearby: { extraDeaths: 10, extraInjured: 50, affectedFactor: 1.1, damageFactor: 1.05 },
+    Observer: { extraDeaths: 0, extraInjured: 0, affectedFactor: 0.6, damageFactor: 0.5 }
+};
+
+const severityClass = {
+    Low: "low",
+    Medium: "medium",
+    High: "high"
+};
+
+function estimateRisk(disasterKey, seasonKey, regionKey) {
+    let score = 0;
+
+    const disasterBase = {
+        Flood: 3,
+        Storm: 3,
+        Earthquake: 2,
+        Heatwave: 2,
+        ColdWave: 2,
+        Landslide: 2,
+        Drought: 1,
+        Wildfire: 2
+    };
+
+    score += disasterBase[disasterKey] || 1;
+
+    if (seasonKey === "Monsoon" && ["Flood", "Storm", "Landslide"].includes(disasterKey)) {
+        score += 1.5;
+    }
+    if (seasonKey === "Summer" && ["Heatwave", "Drought", "Wildfire"].includes(disasterKey)) {
+        score += 1.0;
+    }
+    if (seasonKey === "Winter" && disasterKey === "ColdWave") {
+        score += 1.0;
+    }
+
+    const density = regionProfiles[regionKey]?.densityFactor || 1.0;
+    if (density >= 1.5) {
+        score += 0.8;
+    } else if (density >= 1.2) {
+        score += 0.4;
+    }
+
+    if (["Earthquake", "Flood", "Storm"].includes(disasterKey) && density >= 1.3) {
+        score += 0.5;
+    }
+
+    if (score <= 2.5) {
+        return "Low";
+    }
+    if (score <= 4) {
+        return "Medium";
+    }
+    return "High";
+}
+
+const riskMultipliers = {
+    Low: 0.55,
+    Medium: 1.0,
+    High: 1.7
+};
+
+const form = document.getElementById("simulationForm");
+const simulateBtn = document.getElementById("simulateBtn");
+const output = document.getElementById("output");
+
+const iconSet = {
+    alert: "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 9v4\"/><path d=\"M12 17h.01\"/><path d=\"M10.29 3.86l-7.4 12.8A2 2 0 0 0 4.6 20h14.8a2 2 0 0 0 1.71-3.34l-7.4-12.8a2 2 0 0 0-3.42 0z\"/></svg>",
+    shield: "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 3l7 4v5c0 5-3.5 8-7 9-3.5-1-7-4-7-9V7l7-4z\"/></svg>",
+    route: "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"6\" cy=\"6\" r=\"2\"/><circle cx=\"18\" cy=\"18\" r=\"2\"/><path d=\"M7.5 7.5l9 9\"/></svg>",
+    people: "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M17 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2\"/><circle cx=\"9\" cy=\"7\" r=\"3\"/><path d=\"M22 21v-2a4 4 0 0 0-3-3.87\"/><path d=\"M16 3.13a3 3 0 0 1 0 5.75\"/></svg>",
+    drop: "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 2s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z\"/></svg>",
+    heat: "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M14 14.76V3\"/><path d=\"M14 14.76A4 4 0 1 1 10 18\"/><line x1=\"14\" y1=\"7\" x2=\"10\" y2=\"7\"/></svg>",
+    wind: "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 8h10a2 2 0 1 0-2-2\"/><path d=\"M3 12h14a2 2 0 1 1-2 2\"/><path d=\"M3 16h7a2 2 0 1 0-2 2\"/></svg>",
+    rain: "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M16 13v5\"/><path d=\"M8 13v5\"/><path d=\"M12 15v5\"/><path d=\"M20 12a4 4 0 0 0-8-2 4 4 0 0 0-6 4\"/></svg>",
+    copy: "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"9\" y=\"9\" width=\"13\" height=\"13\" rx=\"2\" ry=\"2\"/><path d=\"M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1\"/></svg>",
+    info: "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><line x1=\"12\" y1=\"16\" x2=\"12\" y2=\"12\"/><line x1=\"12\" y1=\"8\" x2=\"12.01\" y2=\"8\"/></svg>",
+    check: "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M20 6L9 17l-5-5\"/></svg>"
+};
+
+const formatNumber = (value) => new Intl.NumberFormat("en-IN").format(value);
+
+const regionToState = {
+    Kerala: "KERALA",
+    Maharashtra: "MAHARASHTRA",
+    Delhi: "NEW DELHI",
+    Assam: "ASSAM",
+    TamilNadu: "TAMIL NADU",
+    Gujarat: "GUJARAT",
+    Uttarakhand: "UTTARAKHAND",
+    Rajasthan: "RAJASTHAN",
+    AndamanNicobar: "ANDAMAN & NICOBAR ISLANDS",
+    AndhraPradesh: "ANDHRA PRADESH",
+    ArunachalPradesh: "ARUNACHAL PRADESH",
+    Bihar: "BIHAR",
+    Chhattisgarh: "CHHATTISGARH",
+    HimachalPradesh: "HIMACHAL PRADESH",
+    JammuKashmir: "JAMMU & KASHMIR",
+    Jharkhand: "JHARKHAND",
+    Karnataka: "KARNATAKA",
+    MadhyaPradesh: "MADHYA PRADESH",
+    Meghalaya: "MEGHALAYA",
+    Mizoram: "MIZORAM",
+    Nagaland: "NAGALAND",
+    Odisha: "ODISHA",
+    Puducherry: "PUDUCHERRY",
+    Punjab: "PUNJAB",
+    Sikkim: "SIKKIM",
+    Telangana: "TELANGANA",
+    Tripura: "TRIPURA",
+    UttarPradesh: "UTTAR PRADESH",
+    WestBengal: "WEST BENGAL"
+};
+
+const normalizeState = (value) => {
+    return (value || "").toString().trim().replace(/\s+/g, " ").toUpperCase();
+};
+
+const getFloodEstimate = async (stateName) => {
+    if (!stateName) {
+        return null;
+    }
+    const url = `/floods/estimate?state=${encodeURIComponent(stateName)}`;
+    try {
+        const response = await fetch(url);
+        if (!response.ok) {
+            return null;
+        }
+        return await response.json();
+    } catch (error) {
+        return null;
+    }
+};
+
+const riskScale = {
+    Low: 32,
+    Medium: 64,
+    High: 92
+};
+
+form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+
+    simulateBtn.disabled = true;
+    output.classList.remove("output-empty");
+    output.innerHTML = "Calculating scenario...";
+
+    const disasterKey = document.getElementById("disasterType").value;
+    const regionKey = document.getElementById("region").value;
+    const seasonKey = document.getElementById("season").value;
+    const exposureKey = document.getElementById("exposure").value;
+
+    const disaster = disasterProfiles[disasterKey];
+    const region = regionProfiles[regionKey];
+    const exposure = exposureAdjustments[exposureKey];
+
+    if (!disaster || !region) {
+        output.innerHTML = "Invalid selection. Please try again.";
+        simulateBtn.disabled = false;
+        return;
+    }
+
+    const inferredRisk = estimateRisk(disasterKey, seasonKey, regionKey);
+    const riskMultiplier = riskMultipliers[inferredRisk] || 1.0;
+
+    const base = disaster.base;
+    const scaledDeaths = Math.max(0, Math.round((base.deaths * riskMultiplier + exposure.extraDeaths) * region.densityFactor));
+    const scaledInjured = Math.max(0, Math.round((base.injured * riskMultiplier + exposure.extraInjured) * region.densityFactor));
+    const scaledAffected = Math.max(0, Math.round(base.affected * riskMultiplier * exposure.affectedFactor * region.densityFactor));
+    const scaledDamage = Math.max(0, Math.round(base.damage * riskMultiplier * exposure.damageFactor));
+
+    const requestBody = {
+        deaths: scaledDeaths,
+        injured: scaledInjured,
+        affected: scaledAffected,
+        damage: scaledDamage,
+        latitude: Number(region.lat.toFixed(4)),
+        longitude: Number(region.lon.toFixed(4)),
+        month: seasonMonths[seasonKey],
+        disaster_type_code: disaster.code,
+        region: regionKey,
+        disaster_type: disasterKey,
+        season: seasonKey,
+        exposure: exposureKey
+    };
+    const selectedState = regionToState[regionKey] || normalizeState(regionKey);
+    const floodPromise = disasterKey === "Flood" ? getFloodEstimate(selectedState) : Promise.resolve(null);
+    const weatherUrl = `/weather?region=${encodeURIComponent(regionKey)}&season=${encodeURIComponent(seasonKey)}`;
+
+    const weatherPromise = fetch(weatherUrl)
+        .then(async (response) => {
+            if (!response.ok) {
+                const fallback = await response.json().catch(() => ({}));
+                throw new Error(fallback.error || "Weather data unavailable");
+            }
+            return response.json();
+        })
+        .catch((error) => ({ error: error.message }));
+    const predictPromise = fetch("/predict", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(requestBody)
+    }).then(async (response) => {
+        const data = await response.json();
+        if (!response.ok) {
+            throw new Error(data.error || "Server error");
+        }
+        return data;
+    });
+
+    try {
+        const [weatherResult, prediction, floodEstimate] = await Promise.all([weatherPromise, predictPromise, floodPromise]);
+
+        const severity = prediction.severity || "Unknown";
+        const guidance = prediction.guidance || { message: "", action: "", steps: [] };
+        const cssClass = severityClass[severity] || "";
+        const gaugeValue = riskScale[inferredRisk] || 50;
+
+        const stepsList = guidance.steps && guidance.steps.length
+            ? guidance.steps.map((step) => `
+                <li>
+                    <span class="icon">${iconSet.check}</span>
+                    <span>${step}</span>
+                </li>
+            `).join("")
+            : "<li><span class=\"icon\">" + iconSet.info + "</span><span>No action steps provided.</span></li>";
+
+        const shareText = `Emergency update: ${disasterKey} in ${regionKey}. Severity: ${severity} (risk ${inferredRisk}). Action: ${guidance.action || "Follow official advice"}. Sent via Disaster Impact Simulation.`;
+        let lossData = {
+            deaths: requestBody.deaths,
+            injured: requestBody.injured,
+            affected: requestBody.affected,
+            damage: requestBody.damage
+        };
+        let lossNote = "";
+        if (floodEstimate && floodEstimate.found) {
+            const deaths = Number(floodEstimate.deaths || 0);
+            const injured = Number(floodEstimate.injured || 0);
+            const affected = Number(floodEstimate.affected ?? floodEstimate.displaced ?? 0);
+            const damageValue = Number(floodEstimate.damage_value || 0);
+            lossData = {
+                deaths,
+                injured,
+                affected,
+                damage: damageValue > 0 ? damageValue : requestBody.damage
+            };
+            const dateLabel = floodEstimate.start_date || "unknown date";
+            const stateLabel = floodEstimate.state || selectedState;
+            lossNote = `Most recent flood record: ${stateLabel} on ${dateLabel}`;
+            if (floodEstimate.damage_text) {
+                lossNote += ` • Damage: ${floodEstimate.damage_text}`;
+            }
+        }
+        const lossNoteHtml = lossNote ? `<p class="meta" style="margin:6px 0 0;">${lossNote}</p>` : "";
+
+
+        const maxValue = Math.max(lossData.deaths, lossData.injured, lossData.affected, lossData.damage, 1);
+        const bar = (value, color) => `
+            <div class="bar-row">
+                <div class="bar-track"><div class="bar-fill" style="width:${Math.round((value / maxValue) * 100)}%;background:${color};"></div></div>
+                <div class="bar-meta"><span>${formatNumber(value)}</span><span>${Math.round((value / maxValue) * 100)}%</span></div>
+            </div>
+        `;
+
+        let weatherHtml = "";
+        if (weatherResult && !weatherResult.error && weatherResult.metrics) {
+            const w = weatherResult.metrics;
+            weatherHtml = `
+                <div class="card" style="margin-top:20px;">
+                    <h3 class="section-title">Environmental Conditions</h3>
+                    <div class="weather-grid">
+                        <div class="weather-tile">
+                            <div class="icon">${iconSet.heat}</div>
+                            <strong>${w.temperature} C</strong>
+                            <div class="meta">Temperature</div>
+                        </div>
+                        <div class="weather-tile">
+                            <div class="icon">${iconSet.drop}</div>
+                            <strong>${w.humidity}%</strong>
+                            <div class="meta">Humidity</div>
+                        </div>
+                        <div class="weather-tile">
+                            <div class="icon">${iconSet.rain}</div>
+                            <strong>${w.rain_mm} mm</strong>
+                            <div class="meta">Rainfall</div>
+                        </div>
+                        <div class="weather-tile">
+                            <div class="icon">${iconSet.wind}</div>
+                            <strong>${w.wind_kmph} km/h</strong>
+                            <div class="meta">Wind speed</div>
+                        </div>
+                    </div>
+                    <div class="meta" style="margin-top:10px;">Simulation based on ${weatherResult.region} ${weatherResult.season} conditions.</div>
+                </div>
+            `;
+        } else if (weatherResult && weatherResult.error) {
+            weatherHtml = `<div class="card" style="margin-top:20px;"><strong>Weather data unavailable:</strong> ${weatherResult.error}</div>`;
+        }
+
+        // Telegram Alert Banner
+        let alertBanner = "";
+        if (prediction.alert_message) {
+            const alertColor = prediction.alert_sent ? "#1f8a53" : "#d85d28";
+            const alertIcon = prediction.alert_sent ? "✓" : "⚠";
+            alertBanner = `
+                <div class="card" style="margin-top:20px; background: ${alertColor}15; border-color: ${alertColor};">
+                    <div style="display:flex; align-items:center; gap:12px;">
+                        <span style="font-size:32px;">${alertIcon}</span>
+                        <div>
+                            <strong style="color:${alertColor}; font-size:16px;">${prediction.alert_message}</strong>
+                            <p class="meta" style="margin:4px 0 0;">Regional emergency coordinator has been alerted via Telegram Bot.</p>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        output.innerHTML = `
+            ${alertBanner}
+            <div class="summary-grid fade-in">
+                <div class="card">
+                    <h2 class="section-title">Severity Overview</h2>
+                    <div class="badges">
+                        <span class="badge ${cssClass}"><span class="icon">${iconSet.alert}</span>${severity} Severity</span>
+                        <span class="badge ${severityClass[inferredRisk] || ""}"><span class="icon">${iconSet.shield}</span>${inferredRisk} Risk</span>
+                    </div>
+                    <div class="gauge"><div class="gauge-fill" style="width:${gaugeValue}%;"></div></div>
+                    <p class="meta" style="margin-top:10px;">${guidance.message || ""}</p>
+                    <div class="stat-grid">
+                        <div class="stat"><span>Expected deaths</span><strong>${formatNumber(lossData.deaths)}</strong></div>
+                        <div class="stat"><span>Expected injured</span><strong>${formatNumber(lossData.injured)}</strong></div>
+                        <div class="stat"><span>People affected</span><strong>${formatNumber(lossData.affected)}</strong></div>
+                        <div class="stat"><span>Damage (k INR)</span><strong>${formatNumber(lossData.damage)}</strong></div>
+                    </div>
+                </div>
+                <div class="card">
+                    <h3 class="section-title">Immediate Guidance</h3>
+                    <div class="pill"><span class="icon">${iconSet.route}</span>${guidance.action || "Follow official advice"}</div>
+                    <ul class="list" style="margin-top:12px;">${stepsList}</ul>
+                </div>
+            </div>
+
+            <div class="card" style="margin-top:20px;">
+                <h3 class="section-title">Estimated Losses</h3>
+                ${lossNoteHtml}
+                <div class="bar-chart">
+                    <div>
+                        <div class="bar-meta"><span>Deaths</span><span>${formatNumber(lossData.deaths)}</span></div>
+                        ${bar(lossData.deaths, "#f55c4d")}
+                    </div>
+                    <div>
+                        <div class="bar-meta"><span>Injured</span><span>${formatNumber(lossData.injured)}</span></div>
+                        ${bar(lossData.injured, "#f2a74b")}
+                    </div>
+                    <div>
+                        <div class="bar-meta"><span>People affected</span><span>${formatNumber(lossData.affected)}</span></div>
+                        ${bar(lossData.affected, "#4b8bd1")}
+                    </div>
+                    <div>
+                        <div class="bar-meta"><span>Damage (k INR)</span><span>${formatNumber(lossData.damage)}</span></div>
+                        ${bar(lossData.damage, "#7c5ce3")}
+                    </div>
+                </div>
+            </div>
+
+            ${weatherHtml}
+
+            <div class="card" style="margin-top:20px;">
+                <details>
+                    <summary>Technical Details</summary>
+                    <table>
+                        <tr><th>Latitude</th><td>${requestBody.latitude}</td></tr>
+                        <tr><th>Longitude</th><td>${requestBody.longitude}</td></tr>
+                    </table>
+                </details>
+            </div>
+
+            <div class="card" style="margin-top:20px;">
+                <h3 class="section-title">Share Status With Family</h3>
+                <p class="meta">Copy this update if you have internet access.</p>
+                <div class="share-section">
+                    <textarea id="shareMessage" readonly>${shareText}</textarea>
+                    <button type="button" class="ghost-btn" id="copyShare"><span class="icon">${iconSet.copy}</span>Copy Message</button>
+                </div>
+            </div>
+        `;
+
+        const copyBtn = document.getElementById("copyShare");
+        const shareBox = document.getElementById("shareMessage");
+        if (copyBtn && shareBox) {
+            copyBtn.onclick = () => {
+                shareBox.select();
+                shareBox.setSelectionRange(0, shareBox.value.length);
+                try {
+                    document.execCommand("copy");
+                    copyBtn.textContent = "Copied!";
+                    setTimeout(() => copyBtn.textContent = "Copy Message", 1500);
+                } catch (err) {
+                    copyBtn.textContent = "Press Ctrl + C";
+                    setTimeout(() => copyBtn.textContent = "Copy Message", 1500);
+                }
+            };
+        }
+    } catch (error) {
+        output.innerHTML = `Could not complete simulation. ${error.message}`;
+    } finally {
+        simulateBtn.disabled = false;
+    }
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,30 @@
+Region,Contact_Name,Phone_Number,Role,Email
+Kerala,Veena,+919876543210,Flood Response Chief,veena.crisis@kerala.gov.in
+Maharashtra,Gagan,+918978245934,State Crisis Manager,gagan.disaster@maharashtra.gov.in
+Delhi,Gagan,+918978245934,Emergency Coordinator,gagan.disaster@delhi.gov.in
+Assam,Sameer,+916301674413,Flood Coordinator,sameer.emergency@assam.gov.in
+TamilNadu,Sameer,+916301674413,State Disaster Chief,sameer.emergency@tn.gov.in
+Gujarat,Veena,+919876543210,State Crisis Head,veena.crisis@gujarat.gov.in
+Uttarakhand,Veena,+919876543210,Mountain Crisis Head,veena.crisis@uttarakhand.gov.in
+Rajasthan,Veena,+919876543210,State Crisis Head,veena.crisis@rajasthan.gov.in
+AndamanNicobar,Sameer,+916301674413,Island Emergency Head,sameer.emergency@andaman.gov.in
+AndhraPradesh,Veena,+919876543210,State Disaster Manager,veena.crisis@ap.gov.in
+ArunachalPradesh,Gagan,+918978245934,Emergency Response,gagan.disaster@arunachal.gov.in
+Bihar,Veena,+919876543210,Disaster Manager,veena.crisis@bihar.gov.in
+Chhattisgarh,Sameer,+916301674413,Crisis Response,sameer.emergency@chhattisgarh.gov.in
+HimachalPradesh,Sameer,+916301674413,Mountain Emergency,sameer.emergency@hp.gov.in
+JammuKashmir,Veena,+919876543210,Emergency Coordinator,veena.crisis@jk.gov.in
+Jharkhand,Gagan,+918978245934,Disaster Manager,gagan.disaster@jharkhand.gov.in
+Karnataka,Sameer,+916301674413,State Emergency Head,sameer.emergency@karnataka.gov.in
+MadhyaPradesh,Veena,+919876543210,State Disaster Officer,veena.crisis@mp.gov.in
+Meghalaya,Veena,+919876543210,Disaster Coordinator,veena.crisis@meghalaya.gov.in
+Mizoram,Gagan,+918978245934,Emergency Manager,gagan.disaster@mizoram.gov.in
+Nagaland,Sameer,+916301674413,State Emergency Head,sameer.emergency@nagaland.gov.in
+Odisha,Veena,+919876543210,Cyclone Response Chief,veena.crisis@odisha.gov.in
+Puducherry,Gagan,+918978245934,UT Emergency Officer,gagan.disaster@puducherry.gov.in
+Punjab,Sameer,+916301674413,Disaster Manager,sameer.emergency@punjab.gov.in
+Sikkim,Gagan,+918978245934,Mountain Emergency,gagan.disaster@sikkim.gov.in
+Telangana,Veena,+919876543210,Emergency Coordinator,veena.crisis@telangana.gov.in
+Tripura,Gagan,+918978245934,State Emergency Head,gagan.disaster@tripura.gov.in
+UttarPradesh,Sameer,+916301674413,State Disaster Manager,sameer.emergency@up.gov.in
+WestBengal,Gagan,+918978245934,State Emergency Officer,gagan.disaster@wb.gov.in
